@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cosy Farm</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Segoe UI',sans-serif;background:#f0f7e6;color:#3d2b1f;min-height:100vh;overflow-x:hidden}
+:root{--panel:#fffdf5;--border:#d4b483;--accent:#e8844a;--green:#5a9e3a;--muted:#8a7060;--bg:#f0f7e6;--text:#3d2b1f;--chip:#f5f0e8;--card:#f5f0e8;--input:#f9f5ec}
+body.dark{--panel:#1e2022;--border:#3a3a3a;--accent:#e8844a;--green:#5a9e3a;--muted:#888;--bg:#141618;--text:#e8e0d5;--chip:#2a2a2a;--card:#252525;--input:#2a2a2a}
+body{background:var(--bg);color:var(--text)}
+#app{max-width:920px;margin:0 auto;padding:8px}
+#topbar{display:flex;align-items:center;justify-content:space-between;background:var(--panel);border:1.5px solid var(--border);border-radius:16px;padding:9px 14px;margin-bottom:8px;flex-wrap:wrap;gap:6px}
+#topbar h1{font-size:16px;font-weight:700;color:#5a9e3a;cursor:pointer;user-select:none}
+.stat-chip{background:var(--chip);border:1px solid var(--border);border-radius:20px;padding:3px 9px;font-size:11px;font-weight:600}
+.stat-chip span{color:var(--accent)}
+#tabs{display:flex;gap:4px;margin-bottom:8px;flex-wrap:wrap}
+.tab{flex:1;min-width:60px;padding:6px 3px;text-align:center;border-radius:12px;border:1.5px solid var(--border);background:var(--panel);cursor:pointer;font-size:10px;font-weight:600;transition:all .2s}
+.tab.active{background:#5a9e3a;color:#fff;border-color:#5a9e3a}
+.panel{display:none;background:var(--panel);border:1.5px solid var(--border);border-radius:16px;padding:14px}
+.panel.active{display:block}
+#farm-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin-bottom:8px;border:2px solid var(--border);border-radius:10px;overflow:hidden}
+.plot{aspect-ratio:1;border:1px solid var(--border);background:#c8a96e;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:18px;transition:background .15s;position:relative;overflow:hidden;touch-action:manipulation}
+.plot:active{filter:brightness(0.9)}
+.plot.locked{background:#b09060;cursor:not-allowed;opacity:.6}
+.plot.planted{background:#8B6914}
+.plot.ready{background:#6b9e2a;animation:pulse 1.2s infinite}
+.plot-label{font-size:7px;font-weight:700;color:#fff;text-shadow:0 1px 2px rgba(0,0,0,.5);margin-top:1px}
+.plot-timer{font-size:7px;color:#ffe;background:rgba(0,0,0,.35);border-radius:5px;padding:1px 3px;position:absolute;bottom:2px}
+.plot-soil{font-size:7px;position:absolute;top:2px;left:3px;background:rgba(0,0,0,.3);border-radius:4px;padding:1px 3px;color:#fff}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(107,158,42,.6)}50%{box-shadow:0 0 0 6px rgba(107,158,42,0)}}
+.shop-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:7px}
+.shop-card{background:#f5f0e8;border:1.5px solid var(--border);border-radius:12px;padding:9px;text-align:center}
+.shop-card h3{font-size:12px;font-weight:700;margin:3px 0 2px}
+.shop-card p{font-size:10px;color:var(--muted);margin-bottom:5px;line-height:1.4}
+.shop-card .price{font-size:11px;font-weight:700;color:var(--accent);margin-bottom:5px}
+.emoji-big{font-size:24px;line-height:1.2}
+.animal-card{background:#f5f0e8;border:1.5px solid var(--border);border-radius:12px;padding:9px;display:flex;align-items:center;gap:9px;margin-bottom:6px}
+.animal-card .info{flex:1}.animal-card h3{font-size:12px;font-weight:700}.animal-card p{font-size:10px;color:var(--muted)}
+.milestone{display:flex;align-items:center;gap:9px;padding:7px 9px;border-radius:10px;border:1px solid var(--border);background:#f9f5ec;margin-bottom:5px}
+.milestone.done{background:#e8f5e0;border-color:#7bc67e}
+.milestone-icon{font-size:17px;min-width:26px;text-align:center}
+.milestone-text{flex:1;font-size:10px}.milestone-text b{font-size:11px;display:block}
+.milestone-badge{font-size:9px;font-weight:700;padding:2px 7px;border-radius:20px;background:#7bc67e;color:#fff}
+.lb-row{display:flex;align-items:center;gap:7px;padding:5px 9px;border-radius:10px;border:1px solid var(--border);background:#f9f5ec;margin-bottom:4px}
+.lb-rank{font-size:12px;font-weight:700;min-width:24px;text-align:center}
+.lb-name{flex:1;font-size:11px;font-weight:600}
+.lb-score{font-size:10px;color:var(--accent);font-weight:700}
+.lb-row.me{background:#fff8e8;border-color:#f5c842}
+.btn{display:inline-block;padding:10px 16px;border-radius:12px;border:none;background:#e8844a;color:#fff;font-size:13px;font-weight:700;cursor:pointer;transition:background .15s;touch-action:manipulation;min-height:40px}
+.btn:hover{background:#d4703a}
+.btn:active{transform:scale(0.96)}
+.btn.green{background:#5a9e3a}.btn.green:hover{background:#4a8a2a}
+.btn.blue{background:#3a7abf}.btn.blue:hover{background:#2a6aaf}
+.btn.purple{background:#7a4abf}.btn.purple:hover{background:#6a3aaf}
+.btn.gold{background:#c9900a}.btn.gold:hover{background:#a87a08}
+.btn.red{background:#c0392b}.btn.red:hover{background:#a93226}
+.btn.gray{background:#9a8a7a}.btn.gray:hover{background:#8a7a6a}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.click-pop{position:fixed;font-size:13px;font-weight:700;color:#9b59b6;pointer-events:none;z-index:3000;animation:floatUp .9s ease forwards}
+@keyframes floatUp{0%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-60px) scale(1.3)}}
+.r-common{background:#d4d4d4;color:#555}.r-uncommon{background:#6db86d;color:#1a4a1a}
+.r-rare{background:#4a90d9;color:#fff}.r-epic{background:#9b59b6;color:#fff}.r-legendary{background:#f5c842;color:#7a4a00}
+.inv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(128px,1fr));gap:6px}
+.inv-card{background:#f5f0e8;border:1.5px solid var(--border);border-radius:12px;padding:8px;text-align:center;position:relative}
+.inv-card .count-badge{position:absolute;top:4px;right:6px;background:#e8844a;color:#fff;font-size:9px;font-weight:700;border-radius:10px;padding:1px 5px}
+.inv-card h3{font-size:11px;font-weight:700;margin:2px 0 1px}
+.inv-card p{font-size:9px;color:var(--muted);margin-bottom:4px}
+.rarity-badge{display:inline-block;font-size:9px;font-weight:700;padding:2px 7px;border-radius:20px;margin-bottom:4px}
+.upgrade-card{background:#f5f0e8;border:1.5px solid var(--border);border-radius:12px;padding:10px;margin-bottom:7px}
+.upgrade-card h3{font-size:12px;font-weight:700;margin-bottom:2px}
+.upgrade-card p{font-size:10px;color:var(--muted);margin-bottom:7px}
+.upgrade-level-pip{width:16px;height:16px;border-radius:50%;border:2px solid var(--border);background:#e0d8cc;display:inline-block}
+.upgrade-level-pip.filled{background:#5a9e3a;border-color:#4a8a2a}
+.soil-option{display:flex;align-items:center;gap:7px;padding:6px 8px;border-radius:10px;border:2px solid transparent;margin-bottom:4px;cursor:pointer;background:#f5f0e8;transition:all .15s}
+.soil-option:hover,.soil-option.selected{border-color:#5a9e3a;background:#e8f5e0}
+.soil-info{flex:1;font-size:10px}.soil-info b{font-size:11px;display:block}
+.section-title{font-size:11px;font-weight:700;color:var(--muted);margin:11px 0 6px;text-transform:uppercase;letter-spacing:.5px}
+#offline-banner{background:#fff8e8;border:1.5px solid #f5c842;border-radius:12px;padding:8px 12px;margin-bottom:7px;font-size:11px;display:none;align-items:center;gap:7px}
+.name-box{background:#fffdf5;border-radius:20px;border:2px solid var(--border);padding:22px;max-width:380px;width:100%;text-align:center}
+.name-box h2{font-size:17px;color:#5a9e3a;margin-bottom:6px}
+.name-box p{font-size:12px;color:var(--muted);margin-bottom:12px}
+.name-input{width:100%;padding:8px 12px;border-radius:10px;border:1.5px solid var(--border);font-size:13px;background:#f9f5ec;margin-bottom:10px}
+.progress-bar-wrap{background:#e0d8cc;border-radius:10px;height:6px;margin-top:3px;overflow:hidden}
+.progress-bar-fill{height:100%;background:#5a9e3a;border-radius:10px;transition:width .4s}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:500;display:none;align-items:center;justify-content:center;padding:16px}
+.overlay.open{display:flex}
+.modal-box{background:#fffdf5;border-radius:20px;border:2px solid var(--border);padding:16px;max-width:360px;width:100%;max-height:82vh;overflow-y:auto}
+.modal-box h2{font-size:14px;font-weight:700;margin-bottom:9px;text-align:center}
+.seed-option{display:flex;align-items:center;gap:7px;padding:6px 8px;border-radius:10px;border:1.5px solid var(--border);margin-bottom:4px;cursor:pointer;transition:all .15s}
+.seed-option:hover{border-color:#5a9e3a;background:#f0f7e6}
+.seed-option .seed-info{flex:1;font-size:10px}.seed-option .seed-info b{font-size:11px;display:block}
+.seed-option .seed-cost{font-size:10px;font-weight:700;color:var(--accent)}
+#notif{position:fixed;top:14px;right:14px;z-index:2000;display:flex;flex-direction:column;gap:4px;pointer-events:none}
+.notif-item{background:#3d2b1f;color:#fff;padding:6px 12px;border-radius:10px;font-size:11px;font-weight:600;animation:slideIn .3s ease;opacity:1;transition:opacity .4s}
+@keyframes slideIn{from{transform:translateX(60px);opacity:0}to{transform:translateX(0);opacity:1}}
+#weather-badge{font-size:10px;background:#e8f5ff;border:1px solid #b8d8f0;border-radius:20px;padding:2px 8px;color:#3a6a9a}
+#admin-box{background:#1a1a2e;border:2px solid #e8844a;border-radius:20px;padding:20px;max-width:420px;width:100%;color:#fff;max-height:85vh;overflow-y:auto}
+#admin-box h2{font-size:15px;font-weight:700;color:#e8844a;margin-bottom:12px;text-align:center}
+.admin-row{display:flex;align-items:center;gap:7px;margin-bottom:9px}
+.admin-row label{font-size:11px;color:#aaa;min-width:75px}
+.admin-input{flex:1;padding:6px 9px;border-radius:8px;border:1px solid #444;background:#2a2a3e;color:#fff;font-size:12px}
+.admin-btn{padding:5px 12px;border-radius:8px;border:none;font-size:11px;font-weight:700;cursor:pointer}
+.admin-section{font-size:10px;font-weight:700;color:#e8844a;letter-spacing:.8px;margin:12px 0 7px;text-transform:uppercase;border-bottom:1px solid #333;padding-bottom:3px}
+.admin-select{flex:1;padding:6px 9px;border-radius:8px;border:1px solid #444;background:#2a2a3e;color:#fff;font-size:11px}
+.profile-farm-card{background:#f5f0e8;border:1.5px solid var(--border);border-radius:14px;padding:12px;margin-bottom:8px;text-align:center}
+.profile-farm-card h3{font-size:13px;font-weight:700;margin-bottom:2px}
+.profile-farm-card p{font-size:11px;color:var(--muted)}
+</style>
+</head>
+<body>
+<div id="notif"></div>
+
+<div id="username-screen" style="position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:900;display:flex;align-items:center;justify-content:center;padding:16px">
+  <div class="name-box">
+    <div style="font-size:40px;margin-bottom:6px">🌾</div>
+    <h2>Welcome to Cosy Farm!</h2>
+    <p>Enter your farmer name to begin.</p>
+    <input class="name-input" id="username-input" type="text" maxlength="20" placeholder="Your farmer name...">
+    <button class="btn green" style="width:100%;padding:10px" onclick="startWithName()">Start Farming</button>
+  </div>
+</div>
+
+<div id="tutorial-overlay" style="position:fixed;inset:0;background:rgba(0,0,0,.6);z-index:1000;display:none;align-items:center;justify-content:center;padding:16px">
+  <div style="background:#fffdf5;border-radius:20px;border:2px solid var(--border);padding:22px;max-width:420px;width:100%;text-align:center">
+    <div id="tut-emoji" style="font-size:42px;margin-bottom:7px">🌾</div>
+    <h2 id="tut-title" style="font-size:18px;color:#5a9e3a;margin-bottom:6px"></h2>
+    <p id="tut-text" style="font-size:13px;line-height:1.6;margin-bottom:13px"></p>
+    <div id="tut-dots" style="display:flex;justify-content:center;gap:5px;margin-bottom:12px"></div>
+    <div style="display:flex;gap:8px;justify-content:center">
+      <button class="btn gray" id="tut-prev" onclick="tutNav(-1)">Back</button>
+      <button class="btn green" id="tut-next" onclick="tutNav(1)">Next</button>
+    </div>
+  </div>
+</div>
+
+<div id="plot-modal" class="overlay">
+  <div class="modal-box" style="max-width:380px">
+    <h2>🌱 Plant a Seed</h2>
+    <div style="font-size:10px;font-weight:700;color:var(--muted);margin-bottom:4px">SOIL TYPE</div>
+    <div id="soil-selector" style="margin-bottom:10px"></div>
+    <div style="font-size:10px;font-weight:700;color:var(--muted);margin-bottom:4px">SEED</div>
+    <div id="seed-list"></div>
+    <button class="btn gray" style="width:100%;margin-top:7px" onclick="closePlotModal()">Cancel</button>
+  </div>
+</div>
+
+<div id="inventory-modal" class="overlay">
+  <div class="modal-box" style="max-width:500px">
+    <h2>🧺 Harvest Basket</h2>
+    <div style="margin-bottom:8px;text-align:right">
+      <button class="btn red" style="font-size:10px;padding:4px 10px" onclick="sellAllCrops()">Sell Everything</button>
+    </div>
+    <div id="inv-content"></div>
+    <button class="btn gray" style="width:100%;margin-top:9px" onclick="closeInvModal()">Close</button>
+  </div>
+</div>
+
+<div id="sell-modal" class="overlay">
+  <div class="modal-box">
+    <h2 id="sell-title">Sell Crop</h2>
+    <div id="sell-content"></div>
+    <div style="display:flex;gap:7px;margin-top:9px">
+      <button class="btn green" style="flex:1" onclick="confirmSell('one')">Sell 1</button>
+      <button class="btn green" style="flex:1" onclick="confirmSell('all')">Sell All</button>
+      <button class="btn gray" style="flex:1" onclick="closeSellModal()">Keep</button>
+    </div>
+  </div>
+</div>
+
+<div id="rebirth-modal" class="overlay">
+  <div class="modal-box" style="max-width:400px;text-align:center">
+    <div style="font-size:40px;margin-bottom:8px">🔥</div>
+    <h2 style="color:#c9900a;font-size:16px">Rebirth</h2>
+    <p id="rebirth-modal-text" style="font-size:12px;color:var(--muted);line-height:1.6;margin:8px 0 14px"></p>
+    <div id="rebirth-perks" style="background:#fff8e8;border:1px solid #f5c842;border-radius:12px;padding:10px;margin-bottom:14px;font-size:11px;text-align:left"></div>
+    <div style="display:flex;gap:8px">
+      <button class="btn gold" style="flex:1" id="rebirth-confirm-btn" onclick="doRebirth()">Rebirth Now</button>
+      <button class="btn gray" style="flex:1" onclick="closeRebirthModal()">Not Yet</button>
+    </div>
+  </div>
+</div>
+
+<div id="admin-modal" class="overlay" style="z-index:4000">
+  <div id="admin-box">
+    <div id="admin-code-screen">
+      <h2>ADMIN ACCESS</h2>
+      <div style="margin-bottom:9px;font-size:11px;color:#aaa;text-align:center">Enter the admin code</div>
+      <div style="display:flex;gap:7px">
+        <input class="admin-input" id="adm-code-input" type="password" placeholder="Enter code...">
+        <button class="admin-btn" style="background:#e8844a;color:#fff" onclick="checkAdminCode()">Enter</button>
+      </div>
+      <div id="adm-code-err" style="font-size:10px;color:#e74c3c;margin-top:7px;text-align:center;min-height:14px"></div>
+      <div style="margin-top:10px;text-align:center"><button class="admin-btn" style="background:#333;color:#aaa" onclick="closeAdmin()">Cancel</button></div>
+    </div>
+    <div id="admin-main-screen" style="display:none">
+      <h2>ADMIN CONSOLE</h2>
+      <div class="admin-section">Economy</div>
+      <div class="admin-row"><label>Set Coins</label><input class="admin-input" id="adm-coins" type="number"><button class="admin-btn" style="background:#e8844a;color:#fff" onclick="admSetCoins()">Set</button></div>
+      <div class="admin-row"><label>Add Coins</label><input class="admin-input" id="adm-addcoins" type="number"><button class="admin-btn" style="background:#5a9e3a;color:#fff" onclick="admAddCoins()">Add</button></div>
+      <div class="admin-section">Progression</div>
+      <div class="admin-row"><label>Level</label><input class="admin-input" id="adm-level" type="number" min="1" max="20"><button class="admin-btn" style="background:#e8844a;color:#fff" onclick="admSetLevel()">Set</button></div>
+      <div class="admin-row"><label>XP</label><input class="admin-input" id="adm-xp" type="number"><button class="admin-btn" style="background:#e8844a;color:#fff" onclick="admSetXP()">Set</button></div>
+      <div class="admin-row"><label>Rebirth</label><input class="admin-input" id="adm-rebirth" type="number" min="0" max="5"><button class="admin-btn" style="background:#c9900a;color:#fff" onclick="admSetRebirth()">Set</button></div>
+      <div class="admin-section">Give Crop</div>
+      <div class="admin-row"><label>Crop</label><select class="admin-select" id="adm-crop"></select></div>
+      <div class="admin-row"><label>Rarity</label><select class="admin-select" id="adm-rarity"></select></div>
+      <div class="admin-row"><label>Qty</label><input class="admin-input" id="adm-qty" type="number" value="1" min="1"><button class="admin-btn" style="background:#7a4abf;color:#fff" onclick="admGiveCrop()">Give</button></div>
+      <div class="admin-section">Quick Actions</div>
+      <div class="admin-row">
+        <button class="admin-btn" style="background:#c0392b;color:#fff;flex:1" onclick="admMaxUpgrades()">Max Upgrades</button>
+        <button class="admin-btn" style="background:#c0392b;color:#fff;flex:1" onclick="admUnlockAll()">All Soils</button>
+      </div>
+      <div style="margin-top:12px;text-align:center"><button class="admin-btn" style="background:#444;color:#aaa;width:100%" onclick="closeAdmin()">Close</button></div>
+      <div id="adm-log" style="margin-top:8px;font-size:10px;color:#5a9e3a;min-height:16px;text-align:center"></div>
+    </div>
+  </div>
+</div>
+
+<div id="profile-modal" class="overlay">
+  <div class="name-box" style="max-width:420px">
+    <h2>Profile</h2>
+    <div id="profile-farms-list"></div>
+    <div style="margin-top:10px">
+      <div style="font-size:12px;font-weight:700;margin-bottom:6px;color:var(--muted)">NEW FARM</div>
+      <input class="name-input" id="new-farm-name" type="text" maxlength="20" placeholder="New farmer name...">
+      <button class="btn green" style="width:100%;margin-bottom:6px" onclick="createNewFarm()">Start New Farm</button>
+    </div>
+    <button class="btn gray" style="width:100%;margin-top:4px" onclick="closeProfile()">Close</button>
+  </div>
+</div>
+
+<div id="app">
+  <div id="offline-banner">
+    <span style="font-size:15px">💰</span>
+    <span id="offline-msg">You earned coins while away!</span>
+    <button class="btn" style="margin-left:auto;padding:3px 8px;font-size:10px" onclick="dismissOffline()">OK</button>
+  </div>
+
+  <div id="topbar">
+    <h1 onclick="adminPrompt()">🌿 Cosy Farm</h1>
+    <div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">
+      <div class="stat-chip">🪙 <span id="coins-display">0</span></div>
+      <div class="stat-chip">Lv<span id="level-display">1</span></div>
+      <div class="stat-chip"><span id="xp-display">0</span>xp</div>
+      <div class="stat-chip">🧺<span id="inv-count">0</span></div>
+      <div id="rebirth-badge" onclick="openRebirthModal()" style="background:linear-gradient(135deg,#f5c842,#e8844a);border:2px solid #c9900a;border-radius:20px;padding:3px 10px;font-size:11px;font-weight:700;color:#fff;cursor:pointer">🔥 Rebirth</div>
+      <div id="weather-badge">Sunny</div>
+      <button class="btn blue" style="font-size:10px;padding:3px 9px" onclick="openProfile()">Profile</button>
+
+    </div>
+  </div>
+
+  <div id="tabs">
+    <div class="tab active" onclick="switchTab('farm')">🌱 Farm</div>
+    <div class="tab" onclick="switchTab('shop')">🛒 Shop</div>
+    <div class="tab" onclick="switchTab('upgrades')">Upgrades</div>
+    <div class="tab" onclick="switchTab('animals')">🐔 Animals</div>
+    <div class="tab" onclick="switchTab('milestones')">Goals</div>
+
+  </div>
+
+  <div id="panel-farm" class="panel active">
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:7px;flex-wrap:wrap;gap:5px">
+      <div style="font-size:11px;color:var(--muted)">Click empty plot to plant · Click ready crop to harvest</div>
+      <div style="display:flex;gap:5px;flex-wrap:wrap">
+        <button class="btn green" style="font-size:10px;padding:4px 8px" onclick="harvestAll()">Harvest All</button>
+        <button class="btn gold" style="font-size:10px;padding:4px 8px" onclick="autoPlant()">Auto Plant</button>
+        <button class="btn blue" style="font-size:10px;padding:4px 8px" onclick="openInvModal()">Basket</button>
+      </div>
+    </div>
+    <div id="farm-grid"></div>
+    <div style="font-size:10px;color:var(--muted);text-align:center;margin-bottom:7px">Unlock more plots in the Shop</div>
+    <div style="margin-top:7px">
+      <div style="display:flex;justify-content:space-between;font-size:10px;margin-bottom:2px">
+        <span>XP to next level</span><span id="xp-progress-label">0/100</span>
+      </div>
+      <div class="progress-bar-wrap"><div class="progress-bar-fill" id="xp-bar" style="width:0%"></div></div>
+    </div>
+    <div style="margin-top:10px;text-align:center">
+      <button id="click-btn" class="btn purple" style="width:100%;padding:11px;font-size:14px;border-radius:14px" onclick="doClick()">Click</button>
+      <div style="font-size:10px;color:var(--muted);margin-top:3px" id="click-btn-label">Removes time from all growing crops</div>
+    </div>
+  </div>
+
+  <div id="panel-shop" class="panel">
+    <div class="section-title">Seeds</div>
+    <div class="shop-grid" id="shop-seeds"></div>
+    <div class="section-title" style="margin-top:12px">Soil Types</div>
+    <div class="shop-grid" id="shop-soils"></div>
+    <div class="section-title" style="margin-top:12px">Farm Expansions</div>
+    <div class="shop-grid" id="shop-expansions"></div>
+  </div>
+
+  <div id="panel-upgrades" class="panel">
+    <div class="section-title">Farm Upgrades</div>
+    <div id="upgrade-list"></div>
+    <div id="rebirth-upgrade-section" style="display:none">
+      <div class="section-title" style="margin-top:14px;color:#c9900a">Rebirth Perks Active</div>
+      <div id="rebirth-perk-list"></div>
+    </div>
+  </div>
+
+  <div id="panel-animals" class="panel">
+    <div class="section-title">Your Animals</div>
+    <div id="animal-list"></div>
+    <div class="section-title" style="margin-top:12px">Buy Animals</div>
+    <div class="shop-grid" id="shop-animals"></div>
+  </div>
+
+  <div id="panel-milestones" class="panel">
+    <div class="section-title">Milestones</div>
+    <div id="milestone-list"></div>
+  </div>
+
+
+</div>
+
+<script>
+var SEEDS = [
+  {id:'wheat',name:'Wheat',emoji:'🌾',growTime:60,buyCost:5,basePrice:10,xp:5,unlockLevel:1,desc:'Quick grower',rebirthReq:0},
+  {id:'carrot',name:'Carrot',emoji:'🥕',growTime:150,buyCost:12,basePrice:28,xp:12,unlockLevel:1,desc:'Root veggie',rebirthReq:0},
+  {id:'tomato',name:'Tomato',emoji:'🍅',growTime:300,buyCost:25,basePrice:60,xp:25,unlockLevel:2,desc:'Juicy red',rebirthReq:0},
+  {id:'corn',name:'Corn',emoji:'🌽',growTime:480,buyCost:40,basePrice:100,xp:40,unlockLevel:3,desc:'Golden cob',rebirthReq:0},
+  {id:'pumpkin',name:'Pumpkin',emoji:'🎃',growTime:900,buyCost:80,basePrice:210,xp:80,unlockLevel:4,desc:'Autumn delight',rebirthReq:0},
+  {id:'strawberry',name:'Strawberry',emoji:'🍓',growTime:420,buyCost:60,basePrice:155,xp:60,unlockLevel:5,desc:'Sweet and rare',rebirthReq:0},
+  {id:'eggplant',name:'Eggplant',emoji:'🍆',growTime:720,buyCost:100,basePrice:260,xp:100,unlockLevel:6,desc:'Deep and rich',rebirthReq:0},
+  {id:'pepper',name:'Hot Pepper',emoji:'🌶️',growTime:600,buyCost:90,basePrice:190,xp:90,unlockLevel:8,desc:'Spicy harvest',rebirthReq:0},
+  {id:'broccoli',name:'Broccoli',emoji:'🥦',growTime:540,buyCost:75,basePrice:165,xp:75,unlockLevel:7,desc:'Healthy green',rebirthReq:0},
+  {id:'watermelon',name:'Watermelon',emoji:'🍉',growTime:1400,buyCost:200,basePrice:520,xp:200,unlockLevel:7,desc:'Summer giant',rebirthReq:0},
+  {id:'grapes',name:'Grapes',emoji:'🍇',growTime:1800,buyCost:350,basePrice:880,xp:350,unlockLevel:9,desc:'Fine vintage',rebirthReq:0},
+  {id:'mushroom',name:'Mushroom',emoji:'🍄',growTime:1200,buyCost:280,basePrice:700,xp:280,unlockLevel:10,desc:'Earthy and rare',rebirthReq:0},
+  {id:'blueberry',name:'Blueberry',emoji:'🫐',growTime:2400,buyCost:500,basePrice:1400,xp:500,unlockLevel:11,desc:'Deep forest berry',rebirthReq:0},
+  {id:'golden',name:'Golden Crop',emoji:'✨',growTime:5400,buyCost:1000,basePrice:3200,xp:1000,unlockLevel:12,desc:'Pre-rebirth legend',rebirthReq:0},
+  {id:'dragonfruit',name:'Dragonfruit',emoji:'🍈',growTime:3600,buyCost:2000,basePrice:6000,xp:2000,unlockLevel:13,desc:'Exotic beauty',rebirthReq:1},
+  {id:'starfruit',name:'Starfruit',emoji:'⭐',growTime:7200,buyCost:5000,basePrice:18000,xp:5000,unlockLevel:14,desc:'Celestial harvest',rebirthReq:2},
+  {id:'truffle',name:'Black Truffle',emoji:'⚫',growTime:10800,buyCost:12000,basePrice:50000,xp:12000,unlockLevel:15,desc:'Rarest of earth',rebirthReq:3},
+  {id:'moonmelon',name:'Moon Melon',emoji:'🌕',growTime:21600,buyCost:30000,basePrice:150000,xp:30000,unlockLevel:16,desc:'Grown by moonlight',rebirthReq:4},
+  {id:'sunflower',name:'Cosmic Sunflower',emoji:'🌞',growTime:43200,buyCost:100000,basePrice:600000,xp:100000,unlockLevel:17,desc:'The ultimate crop',rebirthReq:5}
+];
+
+var RARITIES = [
+  {id:'common',name:'Common',emoji:'⚪',mult:1,cls:'r-common'},
+  {id:'uncommon',name:'Uncommon',emoji:'🟢',mult:2,cls:'r-uncommon'},
+  {id:'rare',name:'Rare',emoji:'🔵',mult:4,cls:'r-rare'},
+  {id:'epic',name:'Epic',emoji:'🟣',mult:8,cls:'r-epic'},
+  {id:'legendary',name:'Legendary',emoji:'⭐',mult:20,cls:'r-legendary'}
+];
+
+var SOILS = [
+  {id:'dirt',name:'Basic Dirt',emoji:'🟤',cost:0,speedMult:1,rarityBonus:[72,18,7,2,1],desc:'Standard soil.',unlockLevel:1,buyable:false,rebirthReq:0},
+  {id:'compost',name:'Compost',emoji:'🌿',cost:300,speedMult:1.15,rarityBonus:[58,24,12,5,1],desc:'+15% speed.',unlockLevel:2,buyable:true,rebirthReq:0},
+  {id:'fertilised',name:'Fertilised',emoji:'⚗️',cost:1200,speedMult:1.35,rarityBonus:[44,24,18,10,4],desc:'+35% speed.',unlockLevel:4,buyable:true,rebirthReq:0},
+  {id:'volcanic',name:'Volcanic Ash',emoji:'🌋',cost:4000,speedMult:1.6,rarityBonus:[32,22,22,16,8],desc:'+60% speed.',unlockLevel:6,buyable:true,rebirthReq:0},
+  {id:'enchanted',name:'Enchanted',emoji:'🔮',cost:14000,speedMult:2,rarityBonus:[22,20,24,22,12],desc:'2x speed.',unlockLevel:9,buyable:true,rebirthReq:0},
+  {id:'celestial',name:'Celestial',emoji:'🌟',cost:50000,speedMult:2.8,rarityBonus:[14,18,25,27,16],desc:'2.8x speed.',unlockLevel:12,buyable:true,rebirthReq:0},
+  {id:'reborn',name:'Reborn Earth',emoji:'🔥',cost:100000,speedMult:3.5,rarityBonus:[8,14,24,32,22],desc:'3.5x speed.',unlockLevel:14,buyable:true,rebirthReq:1},
+  {id:'astral',name:'Astral Soil',emoji:'🪐',cost:500000,speedMult:5,rarityBonus:[4,10,20,34,32],desc:'5x speed.',unlockLevel:16,buyable:true,rebirthReq:3},
+  {id:'divine',name:'Divine Clay',emoji:'✨',cost:2000000,speedMult:8,rarityBonus:[2,6,16,36,40],desc:'8x speed. 40% legendary!',unlockLevel:17,buyable:true,rebirthReq:5}
+];
+
+var ANIMALS = [
+  {id:'chicken',name:'Chicken',emoji:'🐔',cost:150,perMinute:8,unlockLevel:2,desc:'Passive egg income',rebirthReq:0},
+  {id:'cow',name:'Cow',emoji:'🐄',cost:500,perMinute:25,unlockLevel:4,desc:'Steady milk coins',rebirthReq:0},
+  {id:'sheep',name:'Sheep',emoji:'🐑',cost:900,perMinute:45,unlockLevel:6,desc:'Wool income',rebirthReq:0},
+  {id:'pig',name:'Pig',emoji:'🐷',cost:1500,perMinute:75,unlockLevel:8,desc:'Truffle hunter',rebirthReq:0},
+  {id:'horse',name:'Horse',emoji:'🐴',cost:4000,perMinute:160,unlockLevel:10,desc:'Premium earner',rebirthReq:0},
+  {id:'peacock',name:'Peacock',emoji:'🦚',cost:12000,perMinute:380,unlockLevel:13,desc:'Majestic earner',rebirthReq:0},
+  {id:'dragon',name:'Dragon',emoji:'🐉',cost:80000,perMinute:1500,unlockLevel:15,desc:'Legendary income',rebirthReq:1},
+  {id:'phoenix',name:'Phoenix',emoji:'🦅',cost:500000,perMinute:8000,unlockLevel:17,desc:'Reborn earner',rebirthReq:3}
+];
+
+var EXPANSIONS = [
+  {id:'p6',name:'6 Plots',emoji:'🟫',cost:120,plots:6,unlockLevel:1,rebirthReq:0},
+  {id:'p8',name:'8 Plots',emoji:'🟫',cost:400,plots:8,unlockLevel:2,rebirthReq:0},
+  {id:'p10',name:'10 Plots',emoji:'🟫',cost:900,plots:10,unlockLevel:3,rebirthReq:0},
+  {id:'p15',name:'15 Plots',emoji:'🌄',cost:3000,plots:15,unlockLevel:5,rebirthReq:0},
+  {id:'p20',name:'20 Plots',emoji:'🏞️',cost:9000,plots:20,unlockLevel:8,rebirthReq:0},
+  {id:'p25',name:'25 Plots',emoji:'🗻',cost:25000,plots:25,unlockLevel:11,rebirthReq:0},
+  {id:'p30',name:'30 Plots',emoji:'🌏',cost:100000,plots:30,unlockLevel:14,rebirthReq:1},
+  {id:'p40',name:'40 Plots',emoji:'🏔️',cost:500000,plots:40,unlockLevel:16,rebirthReq:2},
+  {id:'p50',name:'50 Plots',emoji:'🌋',cost:2000000,plots:50,unlockLevel:17,rebirthReq:4}
+];
+
+var UPGRADES = [
+  {id:'timereduce',name:'Harvest Accelerator',emoji:'⏱️',desc:'Shaves time off growing crops per second.',
+   levels:[{cost:500,label:'0.3s/tick',reduction:0.3},{cost:2000,label:'0.6s/tick',reduction:0.6},{cost:6000,label:'1s/tick',reduction:1},{cost:15000,label:'1.5s/tick',reduction:1.5},{cost:40000,label:'2s/tick',reduction:2},{cost:120000,label:'3s/tick',reduction:3},{cost:400000,label:'4s/tick',reduction:4},{cost:1200000,label:'5s/tick',reduction:5}]},
+  {id:'sellbonus',name:'Market Savvy',emoji:'💹',desc:'Boosts sell price of all crops.',
+   levels:[{cost:600,label:'+10% sell',mult:1.1},{cost:2000,label:'+25% sell',mult:1.25},{cost:6000,label:'+50% sell',mult:1.5},{cost:15000,label:'+80% sell',mult:1.8},{cost:40000,label:'2x sell',mult:2},{cost:120000,label:'3x sell',mult:3},{cost:400000,label:'5x sell',mult:5}]},
+  {id:'xpboost',name:'XP Fertiliser',emoji:'⭐',desc:'Earn more XP per harvest.',
+   levels:[{cost:400,label:'+25% XP',mult:1.25},{cost:1500,label:'+60% XP',mult:1.6},{cost:5000,label:'2x XP',mult:2},{cost:14000,label:'3x XP',mult:3},{cost:40000,label:'5x XP',mult:5}]},
+  {id:'animalboost',name:'Animal Feed',emoji:'🐾',desc:'Multiplies all animal passive income.',
+   levels:[{cost:700,label:'+20% animals',mult:1.2},{cost:2500,label:'+50% animals',mult:1.5},{cost:8000,label:'2x animals',mult:2},{cost:25000,label:'3x animals',mult:3},{cost:80000,label:'5x animals',mult:5}]},
+  {id:'clickpower',name:'Click Power',emoji:'👆',desc:'Increases time removed per click.',
+   levels:[{cost:300,label:'0.5s/click',reduction:0.5},{cost:1500,label:'1s/click',reduction:1},{cost:5000,label:'2s/click',reduction:2},{cost:15000,label:'4s/click',reduction:4},{cost:50000,label:'7s/click',reduction:7},{cost:180000,label:'12s/click',reduction:12},{cost:600000,label:'20s/click',reduction:20}]}
+];
+
+var REBIRTH_REQS = [
+  {level:12,coins:50000},{level:14,coins:250000},{level:15,coins:1000000},{level:16,coins:5000000},{level:17,coins:25000000}
+];
+var REBIRTH_PERKS = [
+  {r:1,desc:'Crops grow 1.5x faster permanently'},
+  {r:2,desc:'Passive animal income x2'},
+  {r:3,desc:'Click removes 2x more time'},
+  {r:4,desc:'All XP gains x2'},
+  {r:5,desc:'Legendary rarity +10% globally'}
+];
+
+var LEVEL_XP = [0,100,280,560,1000,1800,3000,5000,8000,13000,20000,32000,50000,80000,130000,200000,320000,500000];
+var WEATHERS = ['Sunny','Partly Cloudy','Rainy (+20% speed)','Frosty (-10% speed)','Rainbow (+10% sell)'];
+var MILESTONES = [
+  {id:'first_harvest',emoji:'🌾',name:'First Harvest',desc:'Harvest your first crop',check:function(g){return g.harvestCount>=1;}},
+  {id:'harvest10',emoji:'🌻',name:'Seasoned Farmer',desc:'Harvest 10 crops',check:function(g){return g.harvestCount>=10;}},
+  {id:'harvest100',emoji:'🏅',name:'Centurian',desc:'Harvest 100 crops',check:function(g){return g.harvestCount>=100;}},
+  {id:'harvest1000',emoji:'🥇',name:'Master Harvester',desc:'Harvest 1000 crops',check:function(g){return g.harvestCount>=1000;}},
+  {id:'coins1k',emoji:'💰',name:'First Fortune',desc:'Earn 1,000 coins',check:function(g){return g.totalCoinsEarned>=1000;}},
+  {id:'coins10k',emoji:'💎',name:'Wealthy Farmer',desc:'Earn 10,000 coins',check:function(g){return g.totalCoinsEarned>=10000;}},
+  {id:'coins100k',emoji:'👑',name:'Farm Tycoon',desc:'Earn 100,000 coins',check:function(g){return g.totalCoinsEarned>=100000;}},
+  {id:'coins1m',emoji:'🏆',name:'Millionaire',desc:'Earn 1,000,000 coins',check:function(g){return g.totalCoinsEarned>=1000000;}},
+  {id:'level5',emoji:'⭐',name:'Rising Star',desc:'Reach level 5',check:function(g){return g.level>=5;}},
+  {id:'level10',emoji:'🌟',name:'Expert',desc:'Reach level 10',check:function(g){return g.level>=10;}},
+  {id:'level15',emoji:'💫',name:'Grandmaster',desc:'Reach level 15',check:function(g){return g.level>=15;}},
+  {id:'animal1',emoji:'🐔',name:'First Animal',desc:'Buy your first animal',check:function(g){return Object.values(g.animals||{}).some(function(v){return v>0;});}},
+  {id:'rare',emoji:'🔵',name:'Rare Find',desc:'Own a Rare or better crop',check:function(g){return g.inventory.some(function(i){return i.rarityId==='rare'||i.rarityId==='epic'||i.rarityId==='legendary';});}},
+  {id:'epic',emoji:'🟣',name:'Epic Farmer',desc:'Own an Epic or Legendary crop',check:function(g){return g.inventory.some(function(i){return i.rarityId==='epic'||i.rarityId==='legendary';});}},
+  {id:'legendary1',emoji:'⭐',name:'Legend',desc:'Harvest a Legendary crop',check:function(g){return (g.legendaryCount||0)>=1;}},
+  {id:'legendary5',emoji:'🌠',name:'Hall of Fame',desc:'Harvest 5 Legendary crops',check:function(g){return (g.legendaryCount||0)>=5;}},
+  {id:'rebirth1',emoji:'🔥',name:'Reborn',desc:'Complete first rebirth',check:function(g){return (g.rebirthCount||0)>=1;}},
+  {id:'rebirth3',emoji:'🌋',name:'Veteran',desc:'Reach Rebirth 3',check:function(g){return (g.rebirthCount||0)>=3;}},
+  {id:'rebirth5',emoji:'💎',name:'Ascendant',desc:'Reach max Rebirth 5',check:function(g){return (g.rebirthCount||0)>=5;}},
+  {id:'plots25',emoji:'🏞️',name:'Landowner',desc:'Unlock 25 plots',check:function(g){return g.unlockedPlots>=25;}}
+];
+
+var TUT_STEPS = [
+  {emoji:'🌾',title:'Welcome to Cosy Farm!',text:'Grow crops, raise animals, and build the best farm. Progress saves automatically.'},
+  {emoji:'🌱',title:'Planting Crops',text:'Click any empty plot to plant a seed. Pick your soil type to boost rarity chances. Crops grow in real time.'},
+  {emoji:'🎨',title:'Rarity System',text:'Every harvest rolls a rarity: Common, Uncommon, Rare, Epic, or Legendary. Better soil means better odds!'},
+  {emoji:'🧺',title:'Harvest Basket',text:'Crops go to your Basket — they do not auto-sell. Sell when ready, or keep your Legendaries as trophies!'},
+  {emoji:'👆',title:'Click Button',text:'The Click button removes time from all growing crops. Upgrade Click Power in Upgrades to make it stronger!'},
+  {emoji:'🔥',title:'Rebirth',text:'Once level 12+ with enough coins, you can Rebirth for permanent perks. Your animals carry over. Max 5 rebirths.'},
+  {emoji:'👤',title:'Multiple Farms',text:'Use the Profile button to create multiple farms, switch between them, or reset one. Happy farming!'}
+];
+
+var G = {};
+var serverTimeOffset = 0;
+var weatherBonus = {grow:1, sell:1};
+var selectedPlot = null;
+var selectedSoil = 'dirt';
+var pendingSell = null;
+var lastRenderT = 0;
+var cachedBtnRect = null;
+var tutStep = 0;
+
+function serverNow() { return Date.now() + serverTimeOffset; }
+
+function fetchServerTime() {
+  return fetch('https://worldtimeapi.org/api/ip', {cache:'no-store'})
+    .then(function(r) { return r.json(); })
+    .then(function(d) { serverTimeOffset = new Date(d.utc_datetime).getTime() - Date.now(); })
+    .catch(function() {
+      return fetch('https://timeapi.io/api/Time/current/zone?timeZone=UTC', {cache:'no-store'})
+        .then(function(r) { return r.json(); })
+        .then(function(d) { serverTimeOffset = new Date(d.dateTime+'Z').getTime() - Date.now(); })
+        .catch(function() { serverTimeOffset = 0; });
+    });
+}
+
+function defaultSave(name) {
+  return {
+    coins:50, xp:0, level:1,
+    plots: (function() { var a=[]; for(var i=0;i<5;i++) a.push({id:i,state:'empty',seedId:null,plantedAt:null,soilId:'dirt',remainingTime:null}); return a; }()),
+    unlockedPlots:5, animals:{}, totalCoinsEarned:0, harvestCount:0,
+    lastSaveTime:serverNow(), name:name||'Farmer', boughtExpansions:[], boughtSoils:['dirt'],
+    upgradeLevels:{timereduce:-1,sellbonus:-1,xpboost:-1,animalboost:-1,clickpower:-1},
+    inventory:[], completedMilestones:[], legendaryCount:0, rebirthCount:0
+  };
+}
+
+function getAllFarms() { try { return JSON.parse(localStorage.getItem('cosyfarm_farms')||'[]'); } catch(e) { return []; } }
+function saveFarmSlot(idx, data) { var f=getAllFarms(); f[idx]=data; localStorage.setItem('cosyfarm_farms', JSON.stringify(f)); }
+function getActiveFarmIdx() { return parseInt(localStorage.getItem('cosyfarm_active')||'0'); }
+function setActiveFarmIdx(i) { localStorage.setItem('cosyfarm_active', String(i)); }
+
+function init() {
+  fetchServerTime().then(function() {
+    var farms = getAllFarms();
+    if (!farms.length) { document.getElementById('username-screen').style.display='flex'; return; }
+    var idx = getActiveFarmIdx();
+    G = farms[idx] || farms[0];
+    if (!G.boughtSoils) G.boughtSoils = ['dirt'];
+    if (!G.upgradeLevels) G.upgradeLevels = {timereduce:-1,sellbonus:-1,xpboost:-1,animalboost:-1,clickpower:-1};
+    if (G.upgradeLevels.clickpower === undefined) G.upgradeLevels.clickpower = -1;
+    if (!G.inventory) G.inventory = [];
+    if (!G.rebirthCount) G.rebirthCount = 0;
+    if (!G.legendaryCount) G.legendaryCount = 0;
+    document.getElementById('username-screen').style.display='none';
+    processOfflineEarnings();
+    startGame();
+  });
+}
+
+function startWithName() {
+  var v = document.getElementById('username-input').value.trim();
+  if (!v) { showNotif('Please enter a name!'); return; }
+  var farms = getAllFarms();
+  G = defaultSave(v);
+  G.lastSaveTime = serverNow();
+  farms.push(G);
+  localStorage.setItem('cosyfarm_farms', JSON.stringify(farms));
+  setActiveFarmIdx(farms.length - 1);
+  document.getElementById('username-screen').style.display='none';
+  startGame();
+  showTutorial();
+}
+
+function processOfflineEarnings() {
+  var now = serverNow();
+  var elapsed = Math.max(0, Math.min((now - (G.lastSaveTime||now)) / 1000, 86400));
+  if (elapsed < 5) return;
+  var earned = 0;
+  var animalMult = getAnimalMult();
+  Object.keys(G.animals||{}).forEach(function(aid) {
+    var cnt = G.animals[aid];
+    var a = ANIMALS.filter(function(x){return x.id===aid;})[0];
+    if (a) earned += a.perMinute * (elapsed/60) * cnt * animalMult;
+  });
+  earned = Math.floor(earned);
+  if (earned > 0) { G.coins += earned; G.totalCoinsEarned += earned; }
+  var cropsGrown = 0;
+  var growMult = getRebirthGrowMult();
+  G.plots.forEach(function(p) {
+    if (p && p.state==='planted' && p.seedId) {
+      var seed = SEEDS.filter(function(s){return s.id===p.seedId;})[0];
+      if (!seed) return;
+      var soil = SOILS.filter(function(s){return s.id===(p.soilId||'dirt');})[0] || SOILS[0];
+      if (p.remainingTime === null || p.remainingTime === undefined) {
+        p.remainingTime = Math.max(0, (seed.growTime/(soil.speedMult*growMult)) - ((now-p.plantedAt)/1000));
+      }
+      p.remainingTime = Math.max(0, p.remainingTime - elapsed);
+      if (p.remainingTime <= 0) { p.state='ready'; cropsGrown++; }
+    }
+  });
+  G.lastSaveTime = serverNow();
+  if (earned > 0 || cropsGrown > 0) {
+    var mins = Math.floor(elapsed/60);
+    var secs = Math.floor(elapsed%60);
+    var timeStr = mins > 0 ? (mins+'m '+secs+'s') : (secs+'s');
+    var msg = '';
+    if (earned > 0 && cropsGrown > 0) msg = 'Away '+timeStr+' — earned 🪙'+earned.toLocaleString()+' from animals & '+cropsGrown+' crop'+(cropsGrown!==1?'s are':'is')+' ready!';
+    else if (earned > 0) msg = 'Away '+timeStr+' — earned 🪙'+earned.toLocaleString()+' from animals!';
+    else msg = 'Away '+timeStr+' — '+cropsGrown+' crop'+(cropsGrown!==1?'s are':'is')+' ready to harvest!';
+    document.getElementById('offline-msg').textContent = msg;
+    document.getElementById('offline-banner').style.display = 'flex';
+  }
+}
+function dismissOffline() { document.getElementById('offline-banner').style.display='none'; }
+
+function startGame() {
+  setWeather();
+  renderAll();
+  updateRebirthBadge();
+  setInterval(function() { saveCurrentFarm(); }, 15000);
+  setInterval(tick, 1000);
+
+  setTimeout(function() { fetchServerTime(); }, 60000);
+  setTimeout(cacheBtnRect, 600);
+}
+
+function saveCurrentFarm() {
+  G.lastSaveTime = serverNow();
+  saveFarmSlot(getActiveFarmIdx(), G);
+}
+
+function getRebirthGrowMult() { return G.rebirthCount>=1 ? 1.5 : 1; }
+function getRebirthAnimalMult() { return G.rebirthCount>=2 ? 2 : 1; }
+function getRebirthClickMult() { return G.rebirthCount>=3 ? 2 : 1; }
+function getRebirthXPMult() { return G.rebirthCount>=4 ? 2 : 1; }
+function getRebirthRarityBonus() { return G.rebirthCount>=5 ? 10 : 0; }
+
+function getUpgLevel(id) { return (G.upgradeLevels && G.upgradeLevels[id] !== undefined) ? G.upgradeLevels[id] : -1; }
+function getTimeReduction() { var l=getUpgLevel('timereduce'); return l>=0 ? UPGRADES.filter(function(u){return u.id==='timereduce';})[0].levels[l].reduction : 0; }
+function getClickReduction() { var l=getUpgLevel('clickpower'); var base=l>=0?UPGRADES.filter(function(u){return u.id==='clickpower';})[0].levels[l].reduction:0.5; return base*getRebirthClickMult(); }
+function getSellMult() { var l=getUpgLevel('sellbonus'); var base=l>=0?UPGRADES.filter(function(u){return u.id==='sellbonus';})[0].levels[l].mult:1; return base*weatherBonus.sell; }
+function getXPMult() { var l=getUpgLevel('xpboost'); var base=l>=0?UPGRADES.filter(function(u){return u.id==='xpboost';})[0].levels[l].mult:1; return base*getRebirthXPMult(); }
+function getAnimalMult() { var l=getUpgLevel('animalboost'); var base=l>=0?UPGRADES.filter(function(u){return u.id==='animalboost';})[0].levels[l].mult:1; return base*getRebirthAnimalMult(); }
+
+function rollRarity(soilId) {
+  var soil = SOILS.filter(function(s){return s.id===soilId;})[0] || SOILS[0];
+  var w = soil.rarityBonus.slice();
+  var bonus = getRebirthRarityBonus();
+  if (bonus > 0) { w[4] += bonus; w[0] = Math.max(1, w[0]-bonus); }
+  var total = w.reduce(function(a,b){return a+b;}, 0);
+  var r = Math.random() * total;
+  for (var i=0; i<w.length; i++) { r -= w[i]; if (r<=0) return RARITIES[i]; }
+  return RARITIES[0];
+}
+
+function tick() {
+  var now = serverNow();
+  var timeRed = getTimeReduction();
+  var growMult = getRebirthGrowMult();
+  G.plots.forEach(function(p) {
+    if (p && p.state==='planted' && p.seedId) {
+      var seed = SEEDS.filter(function(s){return s.id===p.seedId;})[0];
+      if (!seed) return;
+      var soil = SOILS.filter(function(s){return s.id===(p.soilId||'dirt');})[0] || SOILS[0];
+      var baseTotal = seed.growTime / (soil.speedMult * growMult * weatherBonus.grow);
+      if (p.remainingTime === null || p.remainingTime === undefined) {
+        p.remainingTime = Math.max(0, baseTotal - ((now-p.plantedAt)/1000));
+      }
+      p.remainingTime = Math.max(0, p.remainingTime - 1 - timeRed);
+      if (p.remainingTime <= 0) p.state = 'ready';
+    }
+  });
+  var animalMult = getAnimalMult();
+  Object.keys(G.animals||{}).forEach(function(aid) {
+    var cnt = G.animals[aid];
+    var a = ANIMALS.filter(function(x){return x.id===aid;})[0];
+    if (a) { G.coins += a.perMinute/60*cnt*animalMult/10; G.totalCoinsEarned += a.perMinute/60*cnt*animalMult/10; }
+  });
+  G.lastSaveTime = now;
+  updateTopBar(); updateFarmGrid(); updateXPBar();
+}
+
+function setWeather() {
+  var w = WEATHERS[Math.floor(Math.random()*WEATHERS.length)];
+  document.getElementById('weather-badge').textContent = w;
+  weatherBonus = {grow:1, sell:1};
+  if (w.indexOf('Rainy') >= 0) weatherBonus.grow = 1.2;
+  if (w.indexOf('Frosty') >= 0) weatherBonus.grow = 0.9;
+  if (w.indexOf('Rainbow') >= 0) weatherBonus.sell = 1.1;
+  setTimeout(setWeather, 5*60*1000);
+}
+
+function renderAll() { updateTopBar(); renderFarmGrid(); renderShop(); renderUpgrades(); renderAnimals(); renderMilestones(); updateXPBar(); updateInvCount(); updateRebirthBadge(); }
+function updateTopBar() { document.getElementById('coins-display').textContent=Math.floor(G.coins).toLocaleString(); document.getElementById('level-display').textContent=G.level; document.getElementById('xp-display').textContent=Math.floor(G.xp).toLocaleString(); updateInvCount(); }
+function updateInvCount() { document.getElementById('inv-count').textContent = G.inventory.reduce(function(a,i){return a+i.qty;},0); }
+function updateXPBar() {
+  var cur=LEVEL_XP[G.level-1]||0; var next=LEVEL_XP[G.level]||LEVEL_XP[LEVEL_XP.length-1];
+  var pct=Math.min(100,((G.xp-cur)/(next-cur))*100);
+  document.getElementById('xp-bar').style.width=pct+'%';
+  document.getElementById('xp-progress-label').textContent=(Math.floor(G.xp-cur))+'/'+(next-cur);
+}
+function updateRebirthBadge() { document.getElementById('rebirth-badge').textContent = G.rebirthCount>0 ? ('🔥 x'+G.rebirthCount) : '🔥 Rebirth'; }
+
+function renderFarmGrid() {
+  var grid = document.getElementById('farm-grid'); grid.innerHTML='';
+  var total = Math.max(25, G.unlockedPlots);
+  for (var i=0; i<Math.min(50,total); i++) {
+    var div = document.createElement('div'); div.className='plot';
+    if (i >= G.unlockedPlots) {
+      div.classList.add('locked'); div.innerHTML='<span style="font-size:12px">🔒</span>';
+    } else {
+      if (!G.plots[i]) G.plots[i]={id:i,state:'empty',seedId:null,plantedAt:null,soilId:'dirt',remainingTime:null};
+      var plot = G.plots[i];
+      var soil = SOILS.filter(function(s){return s.id===(plot.soilId||'dirt');})[0]||SOILS[0];
+      if (plot.state==='empty') {
+        div.innerHTML='<span style="font-size:14px;color:#c8a96e">+</span>';
+        (function(idx){div.onclick=function(){openPlotModal(idx);};})(i);
+      } else if (plot.state==='planted') {
+        div.classList.add('planted');
+        var seed = SEEDS.filter(function(s){return s.id===plot.seedId;})[0];
+        var rem = Math.max(0, plot.remainingTime||0);
+        var gm = getRebirthGrowMult();
+        var baseTotal = seed.growTime/(soil.speedMult*gm*weatherBonus.grow);
+        var pct = Math.min(100,(1-(rem/baseTotal))*100);
+        div.style.background='linear-gradient(to top,#6b9e2a '+pct+'%,#8B6914 '+pct+'%)';
+        div.innerHTML='<span class="plot-soil">'+soil.emoji+'</span><span>'+seed.emoji+'</span><span class="plot-label">'+seed.name+'</span><span class="plot-timer">'+fmtTime(rem)+'</span>';
+        (function(nm,r){div.onclick=function(){showNotif(nm+' — '+fmtTime(r)+' left');};})(seed.name,rem);
+      } else if (plot.state==='ready') {
+        div.classList.add('ready');
+        var seed2 = SEEDS.filter(function(s){return s.id===plot.seedId;})[0];
+        div.innerHTML='<span class="plot-soil">'+soil.emoji+'</span><span>'+seed2.emoji+'</span><span class="plot-label">Ready!</span>';
+        (function(idx){div.onclick=function(){harvest(idx);};})(i);
+      }
+    }
+    grid.appendChild(div);
+  }
+}
+function updateFarmGrid() { renderFarmGrid(); updateTopBar(); }
+
+function openPlotModal(idx) {
+  selectedPlot = idx;
+  var ss = document.getElementById('soil-selector'); ss.innerHTML='';
+  G.boughtSoils.forEach(function(sid) {
+    var soil = SOILS.filter(function(s){return s.id===sid;})[0];
+    var el = document.createElement('div'); el.className='soil-option'+(selectedSoil===sid?' selected':'');
+    el.innerHTML='<span style="font-size:16px">'+soil.emoji+'</span><div class="soil-info"><b>'+soil.name+'</b>'+soil.desc+'</div>';
+    (function(s){el.onclick=function(){selectedSoil=s;openPlotModal(idx);};})(sid);
+    ss.appendChild(el);
+  });
+  var list = document.getElementById('seed-list'); list.innerHTML='';
+  SEEDS.forEach(function(s) {
+    if (s.unlockLevel>G.level) return;
+    if ((s.rebirthReq||0)>G.rebirthCount) return;
+    var el = document.createElement('div'); el.className='seed-option';
+    var can = G.coins>=s.buyCost; el.style.opacity=can?'1':'0.5';
+    var gm = getRebirthGrowMult();
+    var soilMult = (SOILS.filter(function(x){return x.id===selectedSoil;})[0]||SOILS[0]).speedMult;
+    var actualTime = s.growTime/(soilMult*gm);
+    el.innerHTML='<span style="font-size:20px">'+s.emoji+'</span><div class="seed-info"><b>'+s.name+'</b>'+s.desc+' · '+fmtTime(actualTime)+' · +'+s.xp+'xp</div><div class="seed-cost">🪙'+s.buyCost+'</div>';
+    if (can) { (function(sid){el.onclick=function(){plantSeed(idx,sid);};})(s.id); }
+    list.appendChild(el);
+  });
+  document.getElementById('plot-modal').classList.add('open');
+}
+function closePlotModal() { document.getElementById('plot-modal').classList.remove('open'); selectedPlot=null; }
+
+function plantSeed(plotIdx, seedId) {
+  var seed = SEEDS.filter(function(s){return s.id===seedId;})[0];
+  if (G.coins<seed.buyCost) { showNotif('Not enough coins!'); return; }
+  G.coins -= seed.buyCost;
+  var soil = SOILS.filter(function(s){return s.id===selectedSoil;})[0]||SOILS[0];
+  var gm = getRebirthGrowMult();
+  var growTime = seed.growTime/(soil.speedMult*gm*weatherBonus.grow);
+  G.plots[plotIdx]={id:plotIdx,state:'planted',seedId:seedId,plantedAt:serverNow(),soilId:selectedSoil,remainingTime:growTime};
+  closePlotModal(); saveCurrentFarm(); renderFarmGrid(); updateTopBar();
+  showNotif(seed.emoji+' '+seed.name+' planted!');
+}
+
+function harvest(idx) {
+  var plot=G.plots[idx]; if(!plot||plot.state!=='ready') return;
+  var seed=SEEDS.filter(function(s){return s.id===plot.seedId;})[0];
+  var rarity=rollRarity(plot.soilId||'dirt');
+  G.xp+=Math.floor(seed.xp*getXPMult());
+  G.harvestCount=(G.harvestCount||0)+1;
+  if(rarity.id==='legendary') G.legendaryCount=(G.legendaryCount||0)+1;
+  addToInventory(seed,rarity);
+  G.plots[idx]={id:idx,state:'empty',seedId:null,plantedAt:null,soilId:'dirt',remainingTime:null};
+  checkLevelUp(); checkMilestones(); saveCurrentFarm();
+  renderFarmGrid(); updateTopBar(); updateXPBar(); renderMilestones();
+  showNotif(seed.emoji+' '+rarity.emoji+' '+rarity.name+' '+seed.name+'!');
+}
+
+function harvestAll() {
+  var count=0;
+  G.plots.forEach(function(p,i) {
+    if(p&&p.state==='ready') {
+      var seed=SEEDS.filter(function(s){return s.id===p.seedId;})[0];
+      var rarity=rollRarity(p.soilId||'dirt');
+      G.xp+=Math.floor(seed.xp*getXPMult()); G.harvestCount=(G.harvestCount||0)+1;
+      if(rarity.id==='legendary') G.legendaryCount=(G.legendaryCount||0)+1;
+      addToInventory(seed,rarity);
+      G.plots[i]={id:i,state:'empty',seedId:null,plantedAt:null,soilId:'dirt',remainingTime:null};
+      count++;
+    }
+  });
+  if(count>0){checkLevelUp();checkMilestones();saveCurrentFarm();renderFarmGrid();updateTopBar();updateXPBar();renderMilestones();showNotif('Harvested '+count+' crops! Check basket.');}
+  else showNotif('No crops ready yet!');
+}
+
+function autoPlant() {
+  var soilPriority=['divine','astral','reborn','celestial','enchanted','volcanic','fertilised','compost','dirt'];
+  var bestSoilId='dirt';
+  for(var si=0;si<soilPriority.length;si++){if(G.boughtSoils.indexOf(soilPriority[si])>=0){bestSoilId=soilPriority[si];break;}}
+  var affordable=[];
+  SEEDS.forEach(function(s){if(s.unlockLevel<=G.level&&(s.rebirthReq||0)<=G.rebirthCount&&G.coins>=s.buyCost)affordable.push(s);});
+  affordable.sort(function(a,b){return b.basePrice-a.basePrice;});
+  if(!affordable.length){showNotif('Not enough coins to plant anything!');return;}
+  var bestSeed=affordable[0];
+  var emptyPlots=[];
+  G.plots.forEach(function(p,i){if(p&&p.state==='empty'&&i<G.unlockedPlots)emptyPlots.push(p);});
+  if(!emptyPlots.length){showNotif('No empty plots!');return;}
+  var soil=SOILS.filter(function(s){return s.id===bestSoilId;})[0]||SOILS[0];
+  var gm=getRebirthGrowMult(); var planted=0;
+  for(var pi=0;pi<emptyPlots.length;pi++){
+    if(G.coins<bestSeed.buyCost)break;
+    var plot=emptyPlots[pi];
+    G.coins-=bestSeed.buyCost;
+    var growTime=bestSeed.growTime/(soil.speedMult*gm*weatherBonus.grow);
+    G.plots[plot.id]={id:plot.id,state:'planted',seedId:bestSeed.id,plantedAt:serverNow(),soilId:bestSoilId,remainingTime:growTime};
+    planted++;
+  }
+  saveCurrentFarm(); renderFarmGrid(); updateTopBar();
+  showNotif('Auto-planted '+planted+'x '+bestSeed.name+' on '+soil.name+'!');
+}
+
+function sellAllCrops() {
+  if(!G.inventory.length){showNotif('Basket is empty!');return;}
+  var total=0;
+  G.inventory.forEach(function(item){
+    var seed=SEEDS.filter(function(s){return s.id===item.seedId;})[0];
+    var rarity=RARITIES.filter(function(r){return r.id===item.rarityId;})[0];
+    total+=Math.floor(seed.basePrice*rarity.mult*getSellMult())*item.qty;
+  });
+  G.coins+=total; G.totalCoinsEarned+=total; G.inventory=[];
+  checkMilestones(); saveCurrentFarm(); updateLeaderboard(); updateTopBar(); renderMilestones();
+  closeInvModal(); showNotif('Sold everything for 🪙'+total.toLocaleString()+'!');
+}
+
+function addToInventory(seed,rarity){var key=seed.id+'_'+rarity.id;var ex=G.inventory.filter(function(i){return i.key===key;})[0];if(ex)ex.qty++;else G.inventory.push({key:key,seedId:seed.id,rarityId:rarity.id,qty:1});}
+
+function openInvModal(){
+  var el=document.getElementById('inv-content');el.innerHTML='';
+  if(!G.inventory.length){el.innerHTML='<p style="font-size:12px;color:var(--muted);text-align:center;padding:14px">Basket is empty!</p>';document.getElementById('inventory-modal').classList.add('open');return;}
+  var order=['legendary','epic','rare','uncommon','common'];
+  var sorted=G.inventory.slice().sort(function(a,b){return order.indexOf(a.rarityId)-order.indexOf(b.rarityId);});
+  var grid=document.createElement('div');grid.className='inv-grid';
+  sorted.forEach(function(item){
+    var seed=SEEDS.filter(function(s){return s.id===item.seedId;})[0];
+    var rarity=RARITIES.filter(function(r){return r.id===item.rarityId;})[0];
+    var c=document.createElement('div');c.className='inv-card';
+    var price=Math.floor(seed.basePrice*rarity.mult*getSellMult());
+    c.innerHTML='<div class="count-badge">x'+item.qty+'</div><div style="font-size:24px">'+seed.emoji+'</div><h3>'+seed.name+'</h3><div class="rarity-badge '+rarity.cls+'">'+rarity.emoji+' '+rarity.name+'</div><p>🪙'+price+' ea</p>';
+    var btn=document.createElement('button');btn.className='btn green';btn.style.cssText='font-size:9px;padding:3px 6px;width:100%';btn.textContent='Sell';
+    (function(k){btn.onclick=function(){openSellModal(k);};})(item.key);
+    c.appendChild(btn);grid.appendChild(c);
+  });
+  el.appendChild(grid);
+  document.getElementById('inventory-modal').classList.add('open');
+}
+function closeInvModal(){document.getElementById('inventory-modal').classList.remove('open');}
+
+function openSellModal(key){
+  pendingSell=key;
+  var item=G.inventory.filter(function(i){return i.key===key;})[0];
+  var seed=SEEDS.filter(function(s){return s.id===item.seedId;})[0];
+  var rarity=RARITIES.filter(function(r){return r.id===item.rarityId;})[0];
+  var price=Math.floor(seed.basePrice*rarity.mult*getSellMult());
+  document.getElementById('sell-title').textContent=seed.emoji+' Sell '+rarity.name+' '+seed.name;
+  var warn=rarity.id==='legendary'?'<p style="font-size:10px;color:#9b59b6;font-weight:700;margin-top:4px">Legendary! Keep as trophy?</p>':'';
+  document.getElementById('sell-content').innerHTML='<div style="text-align:center;padding:6px 0"><div style="font-size:34px">'+seed.emoji+'</div><div class="rarity-badge '+rarity.cls+'" style="margin:5px auto">'+rarity.emoji+' '+rarity.name+'</div><p style="font-size:11px;color:var(--muted);margin:3px 0">You have <b>'+item.qty+'</b> of these</p><p style="font-size:13px;font-weight:700;color:var(--accent)">🪙'+price+' each · 🪙'+(price*item.qty).toLocaleString()+' total</p>'+warn+'</div>';
+  closeInvModal();
+  document.getElementById('sell-modal').classList.add('open');
+}
+function closeSellModal(){document.getElementById('sell-modal').classList.remove('open');pendingSell=null;}
+
+function confirmSell(mode){
+  if(!pendingSell)return;
+  var item=G.inventory.filter(function(i){return i.key===pendingSell;})[0];
+  if(!item){closeSellModal();return;}
+  var seed=SEEDS.filter(function(s){return s.id===item.seedId;})[0];
+  var rarity=RARITIES.filter(function(r){return r.id===item.rarityId;})[0];
+  var price=Math.floor(seed.basePrice*rarity.mult*getSellMult());
+  var qty=mode==='all'?item.qty:1;
+  var earned=price*qty;
+  G.coins+=earned;G.totalCoinsEarned+=earned;item.qty-=qty;
+  if(item.qty<=0)G.inventory=G.inventory.filter(function(i){return i.key!==pendingSell;});
+  checkMilestones();saveCurrentFarm();updateLeaderboard();updateTopBar();renderMilestones();
+  closeSellModal();showNotif('Sold '+qty+'x '+rarity.name+' '+seed.name+' for 🪙'+earned.toLocaleString()+'!');
+}
+
+function renderShop(){
+  var seedsEl=document.getElementById('shop-seeds');
+  var soilEl=document.getElementById('shop-soils');
+  var expEl=document.getElementById('shop-expansions');
+  seedsEl.innerHTML='';soilEl.innerHTML='';expEl.innerHTML='';
+  var growMult=getRebirthGrowMult();
+  SEEDS.forEach(function(s){
+    var locked=s.unlockLevel>G.level||(s.rebirthReq||0)>G.rebirthCount;
+    var c=document.createElement('div');c.className='shop-card';c.style.opacity=locked?'0.45':'1';
+    var rb=s.rebirthReq?'<span class="tag tag-rebirth">R'+s.rebirthReq+'+</span>':'';
+    var status=locked?('<div style="font-size:9px;color:var(--muted)">Lv'+s.unlockLevel+'</div>'):'<button class="btn green" style="font-size:9px;padding:2px 7px;min-height:0;width:100%" onclick="selectedSeedForInfo=\''+s.id+'\'">Plant</button>';
+    c.innerHTML='<div class="emoji-big">'+s.emoji+'</div>'
+      +'<h3>'+s.name+'</h3>'
+      +'<div class="stat-row"><span class="tag tag-speed">'+fmtTime(s.growTime/growMult)+'</span>'+rb+'</div>'
+      +'<div class="price">🪙'+s.buyCost+'</div>'
+      +'<div style="font-size:9px;color:var(--muted)">sells 🪙'+s.basePrice+'×</div>'
+      +status;
+    seedsEl.appendChild(c);
+  });
+  SOILS.forEach(function(s){
+    if(!s.buyable)return;
+    var owned=G.boughtSoils.indexOf(s.id)>=0;
+    var locked=s.unlockLevel>G.level||(s.rebirthReq||0)>G.rebirthCount;
+    var c=document.createElement('div');c.className='shop-card';c.style.opacity=(owned||locked)?'0.45':'1';
+    var p=s.rarityBonus;
+    var rb=s.rebirthReq?'<span class="tag tag-rebirth">R'+s.rebirthReq+'+</span>':'';
+    var btnLabel=owned?'Owned':locked?('Lv'+s.unlockLevel+(s.rebirthReq?' R'+s.rebirthReq:'')):'Buy';
+    c.innerHTML='<div class="emoji-big">'+s.emoji+'</div>'
+      +'<h3>'+s.name+'</h3>'
+      +'<div class="stat-row"><span class="tag tag-speed">'+s.speedMult+'×</span>'+rb+'</div>'
+      +'<div style="font-size:8px;color:var(--muted)">L:'+p[4]+'% E:'+p[3]+'% R:'+p[2]+'%</div>'
+      +'<div class="price">🪙'+s.cost.toLocaleString()+'</div>'
+      +'<button class="btn '+(owned?'gray':'')+'" style="font-size:9px;padding:2px 7px;min-height:0;width:100%" '+(owned||locked?'disabled':'')+' onclick="buySoil(\''+s.id+'\')">'+btnLabel+'</button>';
+    soilEl.appendChild(c);
+  });
+  EXPANSIONS.forEach(function(e){
+    var bought=(G.boughtExpansions||[]).indexOf(e.id)>=0;
+    var locked=e.unlockLevel>G.level||(e.rebirthReq||0)>G.rebirthCount;
+    var c=document.createElement('div');c.className='shop-card';c.style.opacity=(bought||locked)?'0.45':'1';
+    var rb=e.rebirthReq?'<span class="tag tag-rebirth">R'+e.rebirthReq+'+</span>':'';
+    var btnLabel=bought?'Owned':locked?('Lv'+e.unlockLevel+(e.rebirthReq?' R'+e.rebirthReq:'')):'Buy';
+    c.innerHTML='<div class="emoji-big">🟫</div>'
+      +'<h3>'+e.plots+' Plots</h3>'
+      +'<div class="stat-row">'+rb+'</div>'
+      +'<div class="price">🪙'+e.cost.toLocaleString()+'</div>'
+      +'<button class="btn '+(bought?'gray':'')+'" style="font-size:9px;padding:2px 7px;min-height:0;width:100%" '+(bought||locked?'disabled':'')+' onclick="buyExpansion(\''+e.id+'\')">'+btnLabel+'</button>';
+    expEl.appendChild(c);
+  });
+}
+
+function buySoil(id){var s=SOILS.filter(function(x){return x.id===id;})[0];if(!s||G.coins<s.cost){showNotif('Not enough coins!');return;}G.coins-=s.cost;G.boughtSoils.push(id);saveCurrentFarm();renderShop();updateTopBar();showNotif(s.emoji+' '+s.name+' unlocked!');}
+function buyExpansion(id){var e=EXPANSIONS.filter(function(x){return x.id===id;})[0];if(!e||G.coins<e.cost){showNotif('Not enough coins!');return;}G.coins-=e.cost;G.unlockedPlots=e.plots;if(!G.boughtExpansions)G.boughtExpansions=[];G.boughtExpansions.push(id);for(var i=G.plots.length;i<e.plots;i++)G.plots.push({id:i,state:'empty',seedId:null,plantedAt:null,soilId:'dirt',remainingTime:null});saveCurrentFarm();renderFarmGrid();renderShop();updateTopBar();showNotif('Unlocked '+e.plots+' plots!');}
+
+function renderUpgrades(){
+  var el=document.getElementById('upgrade-list');el.innerHTML='';
+  UPGRADES.forEach(function(u){
+    var curLvl=getUpgLevel(u.id);var nextLvl=curLvl+1;var maxed=nextLvl>=u.levels.length;
+    var card=document.createElement('div');card.className='upgrade-card';
+    var pips='';for(var i=0;i<u.levels.length;i++)pips+='<div class="upgrade-level-pip '+(i<=curLvl?'filled':'')+'"></div>';
+    var curLabel=curLvl>=0?('Current: '+u.levels[curLvl].label):'Not purchased';
+    var nextPart=maxed?'<span style="font-size:10px;color:#5a9e3a;font-weight:700">MAX</span>':('<span style="font-size:10px;color:var(--accent);font-weight:700">Next: '+u.levels[nextLvl].label+'</span><button class="btn purple" style="font-size:10px;padding:3px 9px;margin-left:auto" onclick="buyUpgrade(\''+u.id+'\')">Upgrade 🪙'+u.levels[nextLvl].cost.toLocaleString()+'</button>');
+    card.innerHTML='<h3>'+u.emoji+' '+u.name+'</h3><p>'+u.desc+'</p><div style="display:flex;gap:3px;margin-bottom:7px;flex-wrap:wrap">'+pips+'</div><div style="display:flex;align-items:center;gap:7px;flex-wrap:wrap"><span style="font-size:10px;color:var(--muted)">'+curLabel+'</span>'+nextPart+'</div>';
+    el.appendChild(card);
+  });
+  var rbs=document.getElementById('rebirth-upgrade-section');
+  var rpl=document.getElementById('rebirth-perk-list');
+  if(G.rebirthCount>0){
+    rbs.style.display='';rpl.innerHTML='';
+    REBIRTH_PERKS.forEach(function(p){
+      if(p.r<=G.rebirthCount){var d=document.createElement('div');d.style.cssText='background:#fff8e8;border:1px solid #f5c842;border-radius:10px;padding:8px 10px;margin-bottom:5px;font-size:11px;font-weight:600';d.textContent=p.desc;rpl.appendChild(d);}
+    });
+  } else rbs.style.display='none';
+}
+
+function buyUpgrade(id){var u=UPGRADES.filter(function(x){return x.id===id;})[0];var next=getUpgLevel(id)+1;if(next>=u.levels.length){showNotif('Already maxed!');return;}var cost=u.levels[next].cost;if(G.coins<cost){showNotif('Not enough coins!');return;}G.coins-=cost;G.upgradeLevels[id]=next;saveCurrentFarm();renderUpgrades();updateTopBar();showNotif(u.emoji+' '+u.name+' upgraded!');}
+
+function renderAnimals(){
+  var listEl=document.getElementById('animal-list');var shopEl=document.getElementById('shop-animals');
+  listEl.innerHTML='';shopEl.innerHTML='';var hasAny=false;var animalMult=getAnimalMult();
+  ANIMALS.forEach(function(a){
+    var cnt=(G.animals&&G.animals[a.id])||0;
+    if(cnt>0){
+      hasAny=true;var el=document.createElement('div');el.className='animal-card';
+      el.innerHTML='<span style="font-size:28px">'+a.emoji+'</span><div class="info"><h3>'+a.name+' x'+cnt+'</h3><p>🪙'+(a.perMinute*cnt*animalMult).toFixed(1)+'/min</p></div>';
+      listEl.appendChild(el);
+    }
+    var locked=a.unlockLevel>G.level||(a.rebirthReq||0)>G.rebirthCount;
+    var c=document.createElement('div');c.className='shop-card';c.style.opacity=locked?'0.45':'1';
+    var rb=a.rebirthReq?'<span class="tag tag-rebirth">R'+a.rebirthReq+'+</span>':'';
+    var btnLabel=locked?('Lv'+a.unlockLevel+(a.rebirthReq?' R'+a.rebirthReq:'')):'Buy';
+    c.innerHTML='<div class="emoji-big">'+a.emoji+'</div>'
+      +'<h3>'+a.name+'</h3>'
+      +'<div class="stat-row">'+rb+'</div>'
+      +'<div style="font-size:9px;color:var(--muted)">🪙'+a.perMinute+'/min</div>'
+      +'<div class="price">🪙'+a.cost.toLocaleString()+'</div>'
+      +'<button class="btn" style="font-size:9px;padding:2px 7px;min-height:0;width:100%" '+(locked?'disabled':'')+' onclick="buyAnimal(\''+a.id+'\')">'+btnLabel+'</button>';
+    shopEl.appendChild(c);
+  });
+  if(!hasAny)listEl.innerHTML='<p style="font-size:11px;color:var(--muted);padding:5px">No animals yet — buy some below!</p>';
+}
+
+function buyAnimal(id){var a=ANIMALS.filter(function(x){return x.id===id;})[0];if(!a||G.coins<a.cost){showNotif('Not enough coins!');return;}G.coins-=a.cost;if(!G.animals)G.animals={};G.animals[id]=(G.animals[id]||0)+1;saveCurrentFarm();renderAnimals();updateTopBar();showNotif(a.emoji+' '+a.name+' joined your farm!');}
+function checkLevelUp(){while(G.level<LEVEL_XP.length&&G.xp>=LEVEL_XP[G.level]){G.level++;showNotif('Level up! Now level '+G.level+'!');renderShop();renderAnimals();renderUpgrades();}}
+
+function openRebirthModal(){
+  var rb=G.rebirthCount||0;
+  if(rb>=5){showNotif('Maximum rebirth reached!');return;}
+  var req=REBIRTH_REQS[rb];var canRebirth=G.level>=req.level&&G.coins>=req.coins;
+  var next=REBIRTH_PERKS[rb];
+  document.getElementById('rebirth-modal-text').innerHTML='<b>Rebirth '+(rb+1)+'</b> requires:<br>Level '+req.level+' (you are '+G.level+') · 🪙'+req.coins.toLocaleString()+' coins (you have '+Math.floor(G.coins).toLocaleString()+')<br><br><span style="color:#c0392b;font-weight:600">Resets: level, XP, coins, plots, upgrades, soils, inventory.</span><br><span style="color:#5a9e3a;font-weight:600">Keeps: animals, name, total coins, milestones.</span>';
+  document.getElementById('rebirth-perks').innerHTML='<b style="font-size:11px;color:#c9900a">Perk you will earn:</b><br>'+next.desc;
+  var btn=document.getElementById('rebirth-confirm-btn');btn.disabled=!canRebirth;btn.textContent=canRebirth?'Rebirth Now':'Requirements not met';
+  document.getElementById('rebirth-modal').classList.add('open');
+}
+function closeRebirthModal(){document.getElementById('rebirth-modal').classList.remove('open');}
+function doRebirth(){
+  var rb=G.rebirthCount||0;if(rb>=5)return;
+  var req=REBIRTH_REQS[rb];if(G.level<req.level||G.coins<req.coins){showNotif('Requirements not met!');return;}
+  var prevName=G.name,prevTotal=G.totalCoinsEarned,prevMilestones=G.completedMilestones||[],prevLegendary=G.legendaryCount||0,newRb=rb+1,prevAnimals=G.animals||{};
+  G=defaultSave(prevName);G.rebirthCount=newRb;G.totalCoinsEarned=prevTotal;G.completedMilestones=prevMilestones;G.legendaryCount=prevLegendary;G.animals=prevAnimals;G.lastSaveTime=serverNow();
+  closeRebirthModal();saveCurrentFarm();renderAll();showNotif('Reborn! You are now Rebirth '+newRb+'. New perks unlocked!');
+}
+
+function checkMilestones(){renderMilestones();}
+function renderMilestones(){
+  var el=document.getElementById('milestone-list');el.innerHTML='';
+  if(!G.completedMilestones)G.completedMilestones=[];
+  MILESTONES.forEach(function(m){
+    var done=G.completedMilestones.indexOf(m.id)>=0;
+    if(!done&&m.check(G)){G.completedMilestones.push(m.id);done=true;showNotif('Milestone: '+m.name+'!');saveCurrentFarm();}
+    var div=document.createElement('div');div.className='milestone'+(done?' done':'');
+    div.innerHTML='<div class="milestone-icon">'+m.emoji+'</div><div class="milestone-text"><b>'+m.name+'</b>'+m.desc+'</div>'+(done?'<div class="milestone-badge">Done!</div>':'');
+    el.appendChild(div);
+  });
+}
+
+function updateLeaderboard(){}
+
+function openProfile(){
+  var farms=getAllFarms();var active=getActiveFarmIdx();var el=document.getElementById('profile-farms-list');el.innerHTML='';
+  farms.forEach(function(f,i){
+    var card=document.createElement('div');card.className='profile-farm-card';
+    card.style.border=i===active?'2px solid #5a9e3a':'1.5px solid var(--border)';
+    card.innerHTML='<h3>'+f.name+(i===active?' (active)':'')+'</h3><p>Level '+(f.level||1)+' · 🪙'+Math.floor(f.totalCoinsEarned||0).toLocaleString()+' total · Rebirth x'+(f.rebirthCount||0)+'</p>';
+    var btns=document.createElement('div');btns.style.cssText='display:flex;gap:6px;margin-top:7px;justify-content:center;flex-wrap:wrap';
+    if(i!==active){var lb=document.createElement('button');lb.className='btn green';lb.style.cssText='font-size:10px;padding:3px 9px';lb.textContent='Load Farm';(function(idx){lb.onclick=function(){switchFarm(idx);};})(i);btns.appendChild(lb);}
+    var rb=document.createElement('button');rb.className='btn red';rb.style.cssText='font-size:10px;padding:3px 9px';rb.textContent='Reset Farm';(function(idx){rb.onclick=function(){confirmReset(idx);};})(i);btns.appendChild(rb);
+    card.appendChild(btns);el.appendChild(card);
+  });
+  document.getElementById('profile-modal').classList.add('open');
+}
+function closeProfile(){document.getElementById('profile-modal').classList.remove('open');}
+function switchFarm(idx){saveCurrentFarm();setActiveFarmIdx(idx);G=getAllFarms()[idx];processOfflineEarnings();renderAll();closeProfile();showNotif('Switched to: '+G.name);}
+function createNewFarm(){var name=document.getElementById('new-farm-name').value.trim();if(!name){showNotif('Enter a name!');return;}var farms=getAllFarms();var nf=defaultSave(name);nf.lastSaveTime=serverNow();farms.push(nf);localStorage.setItem('cosyfarm_farms',JSON.stringify(farms));switchFarm(farms.length-1);closeProfile();}
+function confirmReset(idx){var farms=getAllFarms();var name=farms[idx].name;if(!confirm('Reset "'+name+'"? Cannot be undone.'))return;var fresh=defaultSave(name);fresh.lastSaveTime=serverNow();farms[idx]=fresh;localStorage.setItem('cosyfarm_farms',JSON.stringify(farms));if(idx===getActiveFarmIdx()){G=fresh;renderAll();}showNotif(name+' has been reset.');closeProfile();openProfile();}
+
+function doClick(){
+  var reduction=getClickReduction();
+  G.plots.forEach(function(p){if(p&&p.state==='planted'&&p.remainingTime>0){p.remainingTime=Math.max(0,p.remainingTime-reduction);if(p.remainingTime<=0)p.state='ready';}});
+  if(cachedBtnRect){var el=document.createElement('div');el.className='click-pop';el.textContent='-'+reduction+'s';el.style.cssText='position:fixed;font-size:13px;font-weight:700;color:#9b59b6;pointer-events:none;z-index:3000;animation:floatUp .9s ease forwards;left:'+(cachedBtnRect.x+Math.random()*40)+'px;top:'+cachedBtnRect.y+'px';document.body.appendChild(el);setTimeout(function(){el.remove();},950);}
+  var now=performance.now();if(now-lastRenderT>150){lastRenderT=now;renderFarmGrid();updateTopBar();}
+}
+function cacheBtnRect(){var b=document.getElementById('click-btn');if(b)cachedBtnRect=b.getBoundingClientRect();}
+window.addEventListener('resize',cacheBtnRect);
+
+function switchTab(t){
+  document.querySelectorAll('.tab').forEach(function(el){el.classList.remove('active');});
+  document.querySelectorAll('.panel').forEach(function(el){el.classList.remove('active');});
+  var tabs=['farm','shop','upgrades','animals','milestones','leaderboard'];
+  document.querySelectorAll('.tab')[tabs.indexOf(t)].classList.add('active');
+  document.getElementById('panel-'+t).classList.add('active');
+  if(t==='leaderboard')loadLeaderboard();
+}
+
+function fmtTime(s){s=Math.ceil(s);if(s<=0)return'0s';if(s<60)return s+'s';if(s<3600)return Math.floor(s/60)+'m '+(s%60)+'s';return Math.floor(s/3600)+'h '+Math.floor((s%3600)/60)+'m';}
+function showNotif(msg){var c=document.getElementById('notif');var el=document.createElement('div');el.className='notif-item';el.textContent=msg;c.appendChild(el);setTimeout(function(){el.style.opacity='0';setTimeout(function(){el.remove();},400);},2800);}
+
+function adminPrompt(){document.getElementById('adm-code-input').value='';document.getElementById('adm-code-err').textContent='';document.getElementById('admin-code-screen').style.display='block';document.getElementById('admin-main-screen').style.display='none';document.getElementById('admin-modal').classList.add('open');setTimeout(function(){document.getElementById('adm-code-input').focus();},100);}
+function checkAdminCode(){if(document.getElementById('adm-code-input').value.trim().toLowerCase()==='revise'){document.getElementById('admin-code-screen').style.display='none';document.getElementById('admin-main-screen').style.display='block';document.getElementById('adm-crop').innerHTML=SEEDS.map(function(s){return '<option value="'+s.id+'">'+s.emoji+' '+s.name+'</option>';}).join('');document.getElementById('adm-rarity').innerHTML=RARITIES.map(function(r){return '<option value="'+r.id+'">'+r.emoji+' '+r.name+'</option>';}).join('');document.getElementById('adm-coins').value=Math.floor(G.coins);document.getElementById('adm-level').value=G.level;document.getElementById('adm-xp').value=Math.floor(G.xp);document.getElementById('adm-rebirth').value=G.rebirthCount||0;document.getElementById('adm-log').textContent='';}else{document.getElementById('adm-code-err').textContent='Incorrect code.';}}
+function closeAdmin(){document.getElementById('admin-modal').classList.remove('open');}
+function admLog(m){document.getElementById('adm-log').textContent='✓ '+m;}
+function admSetCoins(){var v=parseFloat(document.getElementById('adm-coins').value);if(isNaN(v))return;G.coins=v;G.totalCoinsEarned=Math.max(G.totalCoinsEarned,v);saveCurrentFarm();updateTopBar();admLog('Coins set to '+v.toLocaleString());}
+function admAddCoins(){var v=parseFloat(document.getElementById('adm-addcoins').value);if(isNaN(v))return;G.coins+=v;G.totalCoinsEarned+=Math.max(0,v);saveCurrentFarm();updateTopBar();admLog('Added '+v.toLocaleString()+' coins');}
+function admSetLevel(){var v=parseInt(document.getElementById('adm-level').value);if(isNaN(v)||v<1)return;G.level=v;G.xp=Math.max(G.xp,LEVEL_XP[v-1]||0);saveCurrentFarm();renderAll();admLog('Level set to '+v);}
+function admSetXP(){var v=parseInt(document.getElementById('adm-xp').value);if(isNaN(v))return;G.xp=v;checkLevelUp();saveCurrentFarm();updateTopBar();updateXPBar();admLog('XP set to '+v.toLocaleString());}
+function admSetRebirth(){var v=parseInt(document.getElementById('adm-rebirth').value);if(isNaN(v)||v<0||v>5)return;G.rebirthCount=v;saveCurrentFarm();renderAll();admLog('Rebirth set to '+v);}
+function admGiveCrop(){var seedId=document.getElementById('adm-crop').value;var rarityId=document.getElementById('adm-rarity').value;var qty=parseInt(document.getElementById('adm-qty').value)||1;var seed=SEEDS.filter(function(s){return s.id===seedId;})[0];var rarity=RARITIES.filter(function(r){return r.id===rarityId;})[0];if(rarityId==='legendary')G.legendaryCount=(G.legendaryCount||0)+qty;for(var i=0;i<qty;i++)addToInventory(seed,rarity);saveCurrentFarm();updateInvCount();admLog('Gave '+qty+'x '+rarity.name+' '+seed.name);}
+function admMaxUpgrades(){UPGRADES.forEach(function(u){G.upgradeLevels[u.id]=u.levels.length-1;});saveCurrentFarm();renderUpgrades();admLog('All upgrades maxed!');}
+function admUnlockAll(){SOILS.forEach(function(s){if(G.boughtSoils.indexOf(s.id)<0)G.boughtSoils.push(s.id);});saveCurrentFarm();renderShop();admLog('All soils unlocked!');}
+
+function showTutorial(){tutStep=0;renderTutStep();document.getElementById('tutorial-overlay').style.display='flex';}
+function renderTutStep(){
+  document.getElementById('tut-emoji').textContent=TUT_STEPS[tutStep].emoji;
+  document.getElementById('tut-title').textContent=TUT_STEPS[tutStep].title;
+  document.getElementById('tut-text').textContent=TUT_STEPS[tutStep].text;
+  var dots=document.getElementById('tut-dots');dots.innerHTML='';
+  TUT_STEPS.forEach(function(_,i){var d=document.createElement('div');d.style.cssText='width:7px;height:7px;border-radius:50%;background:'+(i===tutStep?'#5a9e3a':'#d4b483');dots.appendChild(d);});
+  document.getElementById('tut-prev').disabled=tutStep===0;
+  document.getElementById('tut-next').textContent=tutStep===TUT_STEPS.length-1?'Start Farming!':'Next';
+}
+function tutNav(dir){tutStep+=dir;if(tutStep>=TUT_STEPS.length){document.getElementById('tutorial-overlay').style.display='none';return;}if(tutStep<0)tutStep=0;renderTutStep();}
+
+function toggleDark(){
+  var isDark=document.body.classList.toggle('dark');
+  document.getElementById('dark-btn').textContent=isDark?'☀️ Light':'🌙 Dark';
+  localStorage.setItem('cosyfarm_dark',isDark?'1':'0');
+}
+function initDark(){
+  if(localStorage.getItem('cosyfarm_dark')==='1'){
+    document.body.classList.add('dark');
+    var b=document.getElementById('dark-btn');
+    if(b)b.textContent='☀️ Light';
+  }
+}
+
+
+initDark();
+</script>
+</body>
+</html>
